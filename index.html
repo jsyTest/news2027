@@ -322,7 +322,7 @@ td.num{text-align:right;white-space:normal}
    공개 중계 서버 여러 곳에 동시에 붙어서, 하나라도 살아 있으면 게임이 이어집니다.
    게임은 Claude 안에서 쓰던 것과 같은 방식(claude.use('room'))으로 이 연결을 씁니다. */
 (()=>{if(window.claude?.use)return;
-const URLS=/*URLS*/['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt','wss://test.mosquitto.org:8081/mqtt']/*END*/;
+const URLS=/*URLS*/['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://demo.tbmq.io/mqtt|demo','wss://public.cloud.shiftr.io/mqtt|public|public']/*END*/;
 const ROOM=/*ROOM*/'news2027/k7q2m9x4t8'/*END*/,KEY=ROOM.split('/')[1];
 const te=new TextEncoder,td=new TextDecoder,id=[...crypto.getRandomValues(new Uint8Array(9))].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36);
 /* 내용을 그대로 읽을 수 없게 섞습니다 */
@@ -347,11 +347,12 @@ const hear=o=>{if(!o||typeof o.i!=='string'||o.i===id||o.i.length>40)return;cons
  if(w){if(o.q<=w.q)return;w.q=o.q;w.at=n;const k=JSON.stringify(o.p);if(k!==w.k){w.k=k;w.v=fz(o.i,o.p,n);fire()}}
  else{if(all.size>60)return;all.set(o.i,{q:o.q,at:n,k:JSON.stringify(o.p),v:fz(o.i,o.p,n)});fire();soon(100+Math.random()*250)}};
 const dead=new Map();
-const link=url=>{const l={ok:false,url,n:0,last:0,ws:null,pub(b){try{if(l.ws.readyState===1)l.ws.send(pkt(0x30,[str(ROOM+'/'+id),b]))}catch(e){}}};
+/* 주소|이름|암호: 뒤의 둘은 중계 서버가 누구에게나 공개한 값입니다. 뒤쪽 두 곳은 일반 웹과 같은 443 포트를 씁니다 */
+const link=s=>{const [url,u,p]=s.split('|'),l={ok:false,url,n:0,last:0,ws:null,pub(b){try{if(l.ws.readyState===1)l.ws.send(pkt(0x30,[str(ROOM+'/'+id),b]))}catch(e){}}};
  const down=()=>{if(!l.ws)return;const w=l.ws;l.ws=null;l.ok=false;try{w.close()}catch(e){}setUp();l.n++;setTimeout(l.dial,Math.min(15000,700*1.7**Math.min(l.n,7))*(.7+Math.random()*.6))};
  l.dial=()=>{if(l.ws)return;let w,buf=new Uint8Array(0);try{w=new WebSocket(url,'mqtt')}catch(e){l.n++;setTimeout(l.dial,15000);return}l.ws=w;w.binaryType='arraybuffer';l.t0=Date.now();
   const mine=f=>e=>{if(l.ws===w)f(e)};
-  w.onopen=mine(()=>w.send(pkt(0x10,[str('MQTT'),[4,2,0,30],str('n27'+id+Math.random().toString(36).slice(2,6))])));
+  w.onopen=mine(()=>w.send(pkt(0x10,[str('MQTT'),[4,2|(u?128:0)|(p?64:0),0,30],str('n27'+id+Math.random().toString(36).slice(2,6)),...(u?[str(u)]:[]),...(p?[str(p)]:[])])));
   w.onclose=w.onerror=mine(down);
   w.onmessage=mine(e=>{l.last=Date.now();const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
    for(;;){if(buf.length<2)return;let i=1,n=0,m=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128&&i<6);if(buf.length<i+n)return;const h=buf[0]>>4,q=(buf[0]>>1)&3,x=buf.slice(i,i+n);buf=buf.slice(i+n);
